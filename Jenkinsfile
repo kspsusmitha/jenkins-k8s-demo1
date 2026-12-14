@@ -5,9 +5,20 @@ pipeline {
     environment {
         DOCKER_USER = 'susmithaksp'
         IMAGE_NAME = 'jenkins-k8s-demo1'
+        PATH = "C:\\Program Files\\Docker\\Docker\\resources\\bin;${env.PATH}"
     }
 
     stages {
+
+        stage('Check Docker') {
+            steps {
+                bat '''
+                    where docker
+                    docker --version
+                    docker info
+                '''
+            }
+        }
 
         stage('Build Docker Image') {
             steps {
@@ -27,10 +38,10 @@ pipeline {
                     bat '''
                         @echo off
                         echo %DOCKER_TOKEN% | docker login -u "%DOCKER_USERNAME%" --password-stdin
-
                         if errorlevel 1 exit /b 1
 
                         docker push %DOCKER_USER%/%IMAGE_NAME%:%BUILD_NUMBER%
+                        if errorlevel 1 exit /b 1
                     '''
                 }
             }
@@ -39,11 +50,14 @@ pipeline {
         stage('Deploy to Kubernetes') {
             steps {
                 bat '''
-                    kubectl set image deployment/jenkins-demo nginx=%DOCKER_USER%/%IMAGE_NAME%:%BUILD_NUMBER%
+                    kubectl get nodes
+                    if errorlevel 1 exit /b 1
 
+                    kubectl set image deployment/jenkins-demo nginx=%DOCKER_USER%/%IMAGE_NAME%:%BUILD_NUMBER%
                     if errorlevel 1 exit /b 1
 
                     kubectl rollout status deployment/jenkins-demo --timeout=180s
+                    if errorlevel 1 exit /b 1
                 '''
             }
         }
@@ -51,7 +65,12 @@ pipeline {
 
     post {
         always {
-            bat 'docker logout'
+            bat '''
+                @echo off
+                where docker >nul 2>&1
+                if not errorlevel 1 docker logout
+                exit /b 0
+            '''
         }
     }
 }
