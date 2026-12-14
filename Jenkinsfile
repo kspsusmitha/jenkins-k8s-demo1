@@ -38,24 +38,31 @@ pipeline {
         }
 
         stage('Push to Docker Hub') {
-            steps {
-                withCredentials([usernamePassword(
-                    credentialsId: '11684caa-2e55-497f-98d1-ee9cf11589d0',
-                    usernameVariable: 'DOCKER_USERNAME',
-                    passwordVariable: 'DOCKER_TOKEN'
-                )]) {
-                    bat '''
-                        @echo off
-                        echo %DOCKER_TOKEN% | docker login -u "%DOCKER_USERNAME%" --password-stdin
-                        if errorlevel 1 exit /b 1
+    steps {
+        withCredentials([usernamePassword(
+            credentialsId: '11684caa-2e55-497f-98d1-ee9cf11589d0',
+            usernameVariable: 'DOCKER_USERNAME',
+            passwordVariable: 'DOCKER_TOKEN'
+        )]) {
+            powershell '''
+                $ErrorActionPreference = "Stop"
 
-                        docker push %DOCKER_USER%/%IMAGE_NAME%:%BUILD_NUMBER%
-                        if errorlevel 1 exit /b 1
-                    '''
+                $env:DOCKER_TOKEN |
+                    docker login --username $env:DOCKER_USERNAME --password-stdin
+
+                if ($LASTEXITCODE -ne 0) {
+                    throw "Docker Hub login failed"
                 }
-            }
-        }
 
+                docker push "$($env:DOCKER_USER)/$($env:IMAGE_NAME):$($env:BUILD_NUMBER)"
+
+                if ($LASTEXITCODE -ne 0) {
+                    throw "Docker image push failed"
+                }
+            '''
+        }
+    }
+}
         stage('Deploy to Kubernetes') {
             steps {
                 bat '''
