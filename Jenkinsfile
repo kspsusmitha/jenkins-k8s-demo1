@@ -36,18 +36,17 @@ pipeline {
                 '''
             }
         }
-stage('Verify Docker Hub Token') {
+        stage('Verify Docker Hub Token') {
     steps {
         withCredentials([usernamePassword(
-            credentialsId: '11684caa-2e55-497f-98d1-ee9cf11589d0',
+            credentialsId: 'dockerhub-credentials',
             usernameVariable: 'DOCKER_USERNAME',
             passwordVariable: 'DOCKER_TOKEN'
         )]) {
             powershell '''
                 $ErrorActionPreference = "Stop"
 
-                $env:DOCKER_TOKEN |
-                    docker login -u $env:DOCKER_USERNAME --password-stdin
+                $env:DOCKER_TOKEN | docker login -u $env:DOCKER_USERNAME --password-stdin
 
                 if ($LASTEXITCODE -ne 0) {
                     throw "Docker Hub token verification FAILED"
@@ -62,25 +61,30 @@ stage('Verify Docker Hub Token') {
         stage('Push to Docker Hub') {
     steps {
         withCredentials([usernamePassword(
-            credentialsId: '11684caa-2e55-497f-98d1-ee9cf11589d0',
+            credentialsId: 'dockerhub-credentials',
             usernameVariable: 'DOCKER_USERNAME',
-            passwordVariable: 'DOCKER-TOKEN'
+            passwordVariable: 'DOCKER_TOKEN'
         )]) {
             powershell '''
                 $ErrorActionPreference = "Stop"
 
-                $env:DOCKER_TOKEN |
-                    docker login --username $env:DOCKER_USERNAME --password-stdin
+                Write-Host "Logging in to Docker Hub..."
+
+                $env:DOCKER_TOKEN | docker login --username $env:DOCKER_USERNAME --password-stdin
 
                 if ($LASTEXITCODE -ne 0) {
                     throw "Docker Hub login failed"
                 }
+
+                Write-Host "Pushing Docker image..."
 
                 docker push "$($env:DOCKER_USER)/$($env:IMAGE_NAME):$($env:BUILD_NUMBER)"
 
                 if ($LASTEXITCODE -ne 0) {
                     throw "Docker image push failed"
                 }
+
+                Write-Host "Docker image pushed successfully!"
             '''
         }
     }
