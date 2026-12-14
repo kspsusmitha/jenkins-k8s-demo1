@@ -5,7 +5,7 @@ pipeline {
     environment {
         DOCKER_USER = 'susmithaksp'
         IMAGE_NAME = 'jenkins-k8s-demo1'
-        PATH = "C:\\Program Files\\Docker\\Docker\\resources\\bin;${env.PATH}"
+         PATH = "C:\\Users\\USER\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin;${env.PATH}"
     }
 
     stages {
