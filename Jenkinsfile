@@ -36,13 +36,35 @@ pipeline {
                 '''
             }
         }
+stage('Verify Docker Hub Token') {
+    steps {
+        withCredentials([usernamePassword(
+            credentialsId: '11684caa-2e55-497f-98d1-ee9cf11589d0',
+            usernameVariable: 'DOCKER_USERNAME',
+            passwordVariable: 'DOCKER_TOKEN'
+        )]) {
+            powershell '''
+                $ErrorActionPreference = "Stop"
+
+                $env:DOCKER_TOKEN |
+                    docker login -u $env:DOCKER_USERNAME --password-stdin
+
+                if ($LASTEXITCODE -ne 0) {
+                    throw "Docker Hub token verification FAILED"
+                }
+
+                Write-Host "Docker Hub token verification SUCCESSFUL"
+            '''
+        }
+    }
+}
 
         stage('Push to Docker Hub') {
     steps {
         withCredentials([usernamePassword(
             credentialsId: '11684caa-2e55-497f-98d1-ee9cf11589d0',
             usernameVariable: 'DOCKER_USERNAME',
-            passwordVariable: 'DOCKER_TOKEN'
+            passwordVariable: 'DOCKER-TOKEN'
         )]) {
             powershell '''
                 $ErrorActionPreference = "Stop"
